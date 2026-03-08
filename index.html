@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Vietnam Time Journey - Final Survival Edition</title>
+
+<style>
+/* Reset & Nền */
+body { margin: 0; font-family: 'Segoe UI', Tahoma, sans-serif; background: url("https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/Flag_of_Vietnam.svg/1920px-Flag_of_Vietnam.svg.png") no-repeat center center fixed; background-size: cover; color: white; overflow-x: hidden; }
+
+.overlay { background: radial-gradient(circle, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.95) 100%); min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; }
+
+.btn-back-mini { position: fixed; top: 15px; left: 15px; width: 45px; height: 45px; background: #d32f2f; color: white; border: 1px solid rgba(255,255,255,0.3); border-radius: 8px; cursor: pointer; font-size: 20px; display: none; z-index: 5000; display: flex; align-items: center; justify-content: center; transition: 0.3s; box-shadow: 0 4px 8px rgba(0,0,0,0.5); }
+.btn-back-mini:hover { transform: scale(1.1); background: #b71c1c; box-shadow: 0 0 15px #ffcc00; }
+
+.text-3d { color: #ffcc00; font-weight: 900; text-transform: uppercase; letter-spacing: 2px; text-shadow: 1px 1px 0px #b71c1c, 2px 2px 0px #b71c1c, 3px 3px 0px #b71c1c, 4px 4px 6px rgba(0,0,0,0.8); }
+
+.card { background: rgba(15, 15, 15, 0.95); padding: 45px; width: 480px; border-radius: 25px; text-align: center; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.9); border: 1px solid rgba(255, 255, 255, 0.1); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+.remember-wrapper { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 15px 0; font-size: 16px; color: #ccc; cursor: pointer; width: 100%; }
+.remember-wrapper input { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+input, select { padding: 14px; margin: 12px 0; width: 100%; box-sizing: border-box; border-radius: 10px; border: none; background: white; font-size: 16px; color: #333; outline: none; text-align: center; }
+
+button { padding: 14px; margin: 10px 0; width: 100%; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 16px; transition: 0.3s; display: flex; justify-content: center; align-items: center; }
+.btn-primary { background-color: #d32f2f; color: white; box-shadow: 0 5px 0 #b71c1c; text-transform: uppercase; }
+.btn-primary:active { transform: translateY(3px); box-shadow: none; }
+.btn-google { background-color: white; color: #333; box-shadow: 0 4px 0 #ccc; }
+.btn-guest { background-color: #444; color: white; box-shadow: 0 4px 0 #222; }
+
+#characters { width: 850px !important; }
+.char-grid { display: flex; justify-content: center; gap: 50px; margin-top: 35px; }
+.char-box { width: 300px; height: 450px; background: rgba(255, 255, 255, 0.05); border-radius: 20px; cursor: pointer; overflow: hidden; border: 3px solid rgba(255, 255, 255, 0.1); transition: all 0.4s; position: relative; box-shadow: 0 10px 20px rgba(0,0,0,0.5); }
+.char-box:hover { transform: translateY(-25px) scale(1.08); border-color: #ffcc00; box-shadow: 0 35px 70px rgba(255, 204, 0, 0.4); }
+.char-box img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.7); transition: 0.5s; }
+.char-box:hover img { filter: brightness(1.1); }
+.char-label { position: absolute; bottom: 0; width: 100%; padding: 30px 0; background: linear-gradient(transparent, rgba(0,0,0,1)); font-size: 24px; font-weight: 900; color: #ffcc00; text-transform: uppercase; text-shadow: 2px 2px 0px #b71c1c, 4px 4px 10px black; }
+
+/* BẢN ĐỒ CHIẾN THUẬT */
+#map { width: 600px; height: 450px; position: relative; background-color: #2b3a27; background-image: linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.07) 1px, transparent 1px); background-size: 50px 50px; border-radius: 15px; border: 3px solid rgba(255, 204, 0, 0.3); box-shadow: inset 0 0 50px rgba(0,0,0,0.8), 0 15px 40px rgba(0,0,0,0.9); overflow: hidden; }
+
+/* THỰC THỂ TRONG GAME */
+.entity { position: absolute; display: flex; align-items: center; justify-content: center; font-size: 26px; border-radius: 50%; }
+#player { width: 45px; height: 45px; background: rgba(46, 204, 113, 0.5); border: 2px solid #2ecc71; z-index: 10; box-shadow: 0 0 20px rgba(46, 204, 113, 0.9); transition: transform 0.1s; white-space: nowrap; }
+#npc { width: 50px; height: 50px; background: rgba(255, 204, 0, 0.3); border: 2px solid #ffcc00; z-index: 5; animation: pulse 1.5s infinite; }
+#hintNpc { width: 40px; height: 40px; background: rgba(52, 152, 219, 0.3); border: 2px solid #3498db; z-index: 5; animation: bounce 2s infinite; font-size: 22px; }
+
+/* KẺ ĐỊCH & VŨ KHÍ */
+#enemy { width: 45px; height: 45px; background: rgba(231, 76, 60, 0.4); border: 2px solid #e74c3c; z-index: 8; box-shadow: 0 0 20px #e74c3c; font-size: 30px; }
+#weapon { width: 35px; height: 35px; background: rgba(255, 255, 255, 0.2); border: 1px dashed #fff; z-index: 4; font-size: 20px; border-radius: 10px; animation: float 2s infinite ease-in-out; }
+
+/* CHƯỚNG NGẠI VẬT */
+.obstacle { position: absolute; display: flex; align-items: center; justify-content: center; font-size: 35px; text-shadow: 0 5px 10px rgba(0,0,0,0.8); z-index: 2; }
+
+/* HIỆU ỨNG TRÚNG ĐÒN CỦA NHÂN VẬT */
+.hurt { background: rgba(231, 76, 60, 0.8) !important; border-color: #c0392b !important; box-shadow: 0 0 30px #e74c3c !important; animation: shake 0.4s infinite; }
+
+@keyframes pulse { 0% {box-shadow: 0 0 5px #ffcc00;} 50% {box-shadow: 0 0 20px #ffcc00;} 100% {box-shadow: 0 0 5px #ffcc00;} }
+@keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); box-shadow: 0 10px 15px rgba(255,255,255,0.3); } }
+@keyframes shake { 0% { transform: translateX(0); } 25% { transform: translateX(-5px) rotate(-5deg); } 50% { transform: translateX(5px) rotate(5deg); } 75% { transform: translateX(-5px) rotate(-5deg); } 100% { transform: translateX(0); } }
+
+/* PHÁO HOA TUNG TÓE */
+.confetti { position: fixed; top: -10px; width: 10px; height: 10px; z-index: 9999; animation: fall linear forwards; }
+@keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+
+#mission-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 6000; display: none; flex-direction: column; justify-content: center; align-items: center; }
+.mission-container { width: 650px; background: #fdf5e6; color: #333; padding: 45px; border-radius: 10px; text-align: center; box-shadow: 0 0 60px rgba(0,0,0,0.7); }
+</style>
+</head>
+
+<body>
+<div class="overlay">
+    <button id="globalBack" class="btn-back-mini" onclick="goBack()">⬅</button>
+
+    <div id="auth" class="card">
+        <h1 class="text-3d" style="margin-top:0; font-size: 42px;">Đăng Nhập</h1>
+        <input id="user" placeholder="Tên tài khoản">
+        <input id="pass" type="password" placeholder="Mật khẩu">
+        <label class="remember-wrapper"><input type="checkbox" id="remember"> Ghi nhớ mật khẩu</label>
+        <button id="mainAuthBtn" class="btn-primary" onclick="handleAuth()">Vào Trò Chơi</button>
+        <button class="btn-guest" onclick="guestLogin()">👤 Chơi Khách (Guest)</button>
+        <div style="margin:15px 0; color:#666; font-weight:bold;">HOẶC</div>
+        <button id="googleBtn" class="btn-google" onclick="googleLogin()">
+            <img src="background.png" width="20" style="margin-right:12px;"> Đăng nhập Google
+        </button>
+        <div style="margin-top:25px; font-size:14px; color:#ffcc00; cursor:pointer; text-decoration:underline" onclick="navigate('register')">Chưa có tài khoản? Đăng ký ngay</div>
+    </div>
+
+    <div id="register" class="card" style="display:none;">
+        <h1 class="text-3d" style="margin-top:0; font-size: 42px;">Đăng Ký</h1>
+        <input id="regUser" placeholder="Tên tài khoản mới">
+        <input id="regPass" type="password" placeholder="Mật khẩu">
+        <input id="regPassConfirm" type="password" placeholder="Xác nhận mật khẩu">
+        <button class="btn-primary" onclick="handleRegister()">Tạo Tài Khoản</button>
+        <div style="margin-top:25px; font-size:14px; color:#ffcc00; cursor:pointer; text-decoration:underline" onclick="navigate('auth')">Đã có tài khoản? Đăng nhập</div>
+    </div>
+
+    <div id="time" class="card" style="display:none;">
+        <h2 class="text-3d">Giai Đoạn Lịch Sử</h2>
+        <select id="timeChoice">
+            <option>1945 - Việt Bắc Độc Lập</option>
+            <option>1975 - Giải Phóng Sài Gòn</option>
+        </select>
+        <button class="btn-primary" onclick="navigate('characters')">Tiếp Tục</button>
+    </div>
+
+    <div id="characters" class="card" style="display:none;">
+        <h1 class="text-3d" style="margin-bottom:20px;">Chọn Anh Hùng</h1>
+        <div class="char-grid">
+            <div class="char-box" onclick="chooseChar('Người dân')">
+                <img src="images/nguoi_nong_dan.jpg" alt="Dân">
+                <div class="char-label">Người Dân</div>
+            </div>
+            <div class="char-box" onclick="chooseChar('Người lính')">
+                <img src="images/nguoi_linh.jpg" alt="Lính">
+                <div class="char-label">Người Lính</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="game" class="card" style="display:none; width: 1100px; flex-direction: row; gap: 40px; align-items: flex-start; padding: 40px;">
+        <div style="flex: 1.5; display: flex; flex-direction: column; align-items: center; width: 100%;">
+            <div style="display:flex; justify-content: space-between; width: 100%; align-items: center; margin-bottom: 10px;">
+                <h3 class="text-3d" style="margin: 0; font-size: 26px;">Bản Đồ Chiến Khu</h3>
+                <div style="background: rgba(0,0,0,0.6); padding: 5px 15px; border-radius: 20px; border: 1px solid #e74c3c;">
+                    <span style="font-weight: bold; color: white; margin-right: 10px;">Sinh lực:</span>
+                    <span id="hpDisplay" style="font-size: 18px; letter-spacing: 2px;">❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️</span>
+                </div>
+            </div>
+            
+            <div id="map">
+                <div id="player" class="entity">🧍</div>
+                <div id="npc" class="entity">⛺</div>
+                <div id="hintNpc" class="entity" title="Lại đây tui chỉ cho nè!">🕵️‍♂️</div>
+                <div id="enemy" class="entity">🦹‍♂️</div>
+                <div id="weapon" class="entity" style="display:none;">🔫</div>
+            </div>
+            <div style="margin-top: 15px; color: #ffcc00; font-size: 15px; background: rgba(0,0,0,0.5); padding: 5px 15px; border-radius: 20px;">Tránh 🦹‍♂️ nếu không có vũ khí! Nhặt 🔫/🗡️ để đánh trả.</div>
+        </div>
+
+        <div style="flex: 1; display: flex; flex-direction: column; width: 100%; height: 100%;">
+            <div style="background: rgba(0, 0, 0, 0.6); padding: 25px; border-radius: 15px; margin-bottom: 20px; border: 1px solid rgba(255,204,0,0.3); box-shadow: inset 0 0 20px rgba(0,0,0,0.8);">
+                <div style="font-size: 16px; color: #ffcc00; text-transform: uppercase; letter-spacing: 1px; font-weight: bold;">Nhiệm vụ hoàn thành</div>
+                <div id="progressText" style="font-size: 55px; font-weight: 900; color: #2ecc71; text-shadow: 0 0 15px rgba(46, 204, 113, 0.5);">0/5</div>
+            </div>
+            <div id="dialogue" style="flex: 1; background: rgba(255,255,255,0.05); padding: 20px; border-radius: 10px; min-height: 200px; text-align: left; border-left: 5px solid #d32f2f; display: flex; flex-direction: column; justify-content: center;">
+                </div>
+            <button class="btn-primary" style="background: #555; box-shadow: 0 5px 0 #333; margin-top: 20px;" onclick="location.reload()">🚪 Rút Quân (Đăng xuất)</button>
+        </div>
+    </div>
+</div>
+
+<div id="mission-overlay">
+    <div id="newspaper-mission" class="mission-container" style="display:none;">
+        <h2 style="border-bottom: 2px solid #333; padding-bottom: 10px;">TIN QUÂN SỰ KHẨN</h2>
+        <div id="newspaper-content" style="font-family:'Times New Roman'; font-size:22px; line-height:1.6; margin:25px 0; white-space: pre-wrap;"></div>
+        <button class="btn-primary" style="width:auto; padding:12px 50px;" onclick="closeMission()">ĐÃ HIỂU</button>
+    </div>
+    <div id="video-mission" class="mission-container" style="display:none; background:#000; color:#fff; width: 800px; border: 2px solid #ffcc00;">
+    <h2 class="text-3d" style="font-size: 24px; margin-bottom: 10px;">PHIM TƯ LIỆU: TUYÊN NGÔN ĐỘC LẬP</h2>
+    
+    <div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden;">
+        <iframe id="mission-video" 
+                style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;" 
+                src="" frameborder="0" 
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                allowfullscreen></iframe>
+    </div>
+
+    <div style="margin-top: 10px; font-style: italic; color: #bbb; font-size: 14px; text-align: right;">
+        Nguồn: VTV24
+    </div>
+
+    <button class="btn-primary" style="width:auto; padding:12px 50px; margin: 20px auto 0;" onclick="closeMission()">XÁC NHẬN HOÀN THÀNH</button>
+</div>
+</div>
+
+<script>
+let currentScreen = 'auth'; let collected = 0; const totalMissions = 5;
+const mapWidth = 600; const mapHeight = 450;
+
+// HỆ THỐNG NHÂN VẬT & MÁU
+let playerHP = 10;
+let charIcon = '🧍'; 
+let currentWeaponIcon = ''; // Chứa súng hoặc dao
+let isInvulnerable = false; // Trạng thái bất tử sau khi bị thương
+let player = { x: 20, y: 20, size: 40, speed: 5 }; 
+
+// HỆ THỐNG ĐỊCH & VŨ KHÍ
+let enemy = { x: 300, y: 150, size: 45, dx: 3, dy: 3, alive: true }; // Tốc độ di chuyển của địch
+let wp = { x: 0, y: 0, size: 35, active: false, icon: '🔫' }; // Vũ khí
+
+let npc = { x: 450, y: 350, size: 50 };
+let hintNpc = { x: 200, y: 180, size: 40 }; 
+let keys = { ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false };
+let isNearNpc = false; let isNearHint = false;
+let gameLoopId;
+
+const hintsList = [
+    "Đồng chí đi đường cẩn thận nha, né mấy cục đá ra kẻo vấp té u đầu!",
+    "Tên giặc đó hung hăng lắm, cứ né hắn ra trừ khi nhặt được súng!",
+    "Mỗi lần nhặt vũ khí chỉ xài được 1 lần đánh thôi nha.",
+    "Bữa nay tui thấy địch tuần tra gắt lắm, đồng chí đi men men thôi.",
+    "Hết 10 quả tim là Game Over đó, ráng bảo toàn tính mạng!"
+];
+
+const obstacles = [
+    { x: 100, y: 80, w: 45, h: 45, icon: '🌲' }, { x: 150, y: 100, w: 45, h: 45, icon: '🌲' }, { x: 200, y: 70, w: 45, h: 45, icon: '🌲' },
+    { x: 350, y: 250, w: 50, h: 40, icon: '🪨' }, { x: 400, y: 260, w: 50, h: 40, icon: '🪨' },
+    { x: 100, y: 300, w: 50, h: 40, icon: '🧱' }, { x: 150, y: 300, w: 50, h: 40, icon: '🧱' },
+    { x: 480, y: 100, w: 45, h: 45, icon: '🌲' }, { x: 50, y: 380, w: 45, h: 45, icon: '🌲' }
+];
+
+const safePoints = [ {x: 450, y: 350}, {x: 50, y: 200}, {x: 250, y: 50}, {x: 500, y: 50}, {x: 300, y: 350} ];
+
+window.onload = () => { if(localStorage.getItem('auto_rem')==='true') { document.getElementById('user').value = localStorage.getItem('auto_user'); document.getElementById('pass').value = localStorage.getItem('auto_pass'); document.getElementById('remember').checked = true; } }
+function handleRegister() { const u = document.getElementById('regUser').value.trim(); const p = document.getElementById('regPass').value; const p2 = document.getElementById('regPassConfirm').value; if(!u || !p || !p2) { alert("Vui lòng điền đầy đủ!"); return; } if(p !== p2) { alert("Mật khẩu xác nhận sai!"); return; } localStorage.setItem('db_user', u); localStorage.setItem('db_pass', p); alert("Đăng ký thành công!"); navigate('auth'); }
+function handleAuth() { const u = document.getElementById('user').value.trim(); const p = document.getElementById('pass').value; const r = document.getElementById('remember').checked; const db_user = localStorage.getItem('db_user'); const db_pass = localStorage.getItem('db_pass'); if (!db_user) { alert("Chưa có tài khoản. Hãy đăng ký hoặc chọn Chơi Khách!"); return; } if (u === db_user && p === db_pass) { if(r) { localStorage.setItem('auto_user', u); localStorage.setItem('auto_pass', p); localStorage.setItem('auto_rem', 'true'); } else { localStorage.removeItem('auto_rem'); localStorage.removeItem('auto_user'); localStorage.removeItem('auto_pass'); } navigate('time'); } else alert("Sai thông tin!"); }
+function guestLogin() { navigate('time'); }
+function googleLogin() { let btn = document.getElementById('googleBtn'); btn.innerHTML = "🔄 Đang xác thực với Google..."; btn.style.background = "#e0e0e0"; setTimeout(() => { btn.innerHTML = '<img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" width="20" style="margin-right:12px;"> Đăng nhập Google'; btn.style.background = "white"; navigate('time'); }, 1200); }
+function navigate(id) { const screens = ['auth', 'register', 'time', 'characters', 'game']; screens.forEach(s => document.getElementById(s).style.display = 'none'); document.getElementById(id).style.display = 'flex'; currentScreen = id; document.getElementById('globalBack').style.display = (id === 'time' || id === 'characters' || id === 'register') ? 'flex' : 'none'; }
+function goBack() { if(currentScreen === 'register' || currentScreen === 'time') navigate('auth'); else if (currentScreen === 'characters') navigate('time'); }
+
+function renderObstacles() { const mapDiv = document.getElementById("map"); obstacles.forEach(obs => { let el = document.createElement("div"); el.className = "obstacle"; el.innerHTML = obs.icon; el.style.left = obs.x + "px"; el.style.top = obs.y + "px"; el.style.width = obs.w + "px"; el.style.height = obs.h + "px"; mapDiv.appendChild(el); }); }
+
+// SET HÌNH ẢNH NHÂN VẬT DỰA VÀO LỰA CHỌN
+function chooseChar(c) { 
+    if(c === 'Người dân') charIcon = '🧑‍🌾';
+    else if(c === 'Người lính') charIcon = '💂‍♂️';
+    
+    document.getElementById("player").innerHTML = charIcon;
+    navigate('game'); 
+    document.getElementById("progressText").innerText = `${collected}/${totalMissions}`; 
+    updateHealthUI();
+    renderObstacles(); 
+    spawnWeapon(); // Đẻ vũ khí đầu tiên
+    updatePositions(); 
+    gameLoop(); 
+}
+
+window.addEventListener("keydown", e => { if(keys.hasOwnProperty(e.key)) keys[e.key] = true; }); window.addEventListener("keyup", e => { if(keys.hasOwnProperty(e.key)) keys[e.key] = false; });
+
+function isColliding(nx, ny, obj) { return nx < obj.x + obj.w - 10 && nx + player.size > obj.x + 10 && ny < obj.y + obj.h - 10 && ny + player.size > obj.y + 10; }
+
+function gameLoop() {
+    if(currentScreen !== 'game') return;
+    
+    // 1. DI CHUYỂN NHÂN VẬT
+    let moveX = 0; let moveY = 0;
+    if(keys.ArrowUp) moveY = -player.speed; if(keys.ArrowDown) moveY = player.speed; if(keys.ArrowLeft) moveX = -player.speed; if(keys.ArrowRight) moveX = player.speed;
+
+    if(moveX !== 0 || moveY !== 0) {
+        let nextX = player.x + moveX; let nextY = player.y + moveY;
+        if (nextX < 0) nextX = 0; if (nextX > mapWidth - player.size) nextX = mapWidth - player.size;
+        if (nextY < 0) nextY = 0; if (nextY > mapHeight - player.size) nextY = mapHeight - player.size;
+
+        let collisionX = false; let collisionY = false;
+        for(let obs of obstacles) { if(isColliding(nextX, player.y, obs)) collisionX = true; if(isColliding(player.x, nextY, obs)) collisionY = true; }
+
+        if(!collisionX) player.x = nextX; if(!collisionY) player.y = nextY;
+    }
+
+    // 2. DI CHUYỂN KẺ ĐỊCH (Nảy tường)
+    if(enemy.alive) {
+        enemy.x += enemy.dx; enemy.y += enemy.dy;
+        if(enemy.x <= 0 || enemy.x >= mapWidth - enemy.size) enemy.dx *= -1;
+        if(enemy.y <= 0 || enemy.y >= mapHeight - enemy.size) enemy.dy *= -1;
+    }
+
+    updatePositions(); 
+    checkCombat();
+    checkDistances();
+
+    gameLoopId = requestAnimationFrame(gameLoop);
+}
+
+function updatePositions() {
+    document.getElementById("player").style.left = player.x + "px"; document.getElementById("player").style.top = player.y + "px";
+    if(keys.ArrowLeft) document.getElementById("player").style.transform = "rotate(-15deg)"; else if(keys.ArrowRight) document.getElementById("player").style.transform = "rotate(15deg)"; else document.getElementById("player").style.transform = "rotate(0deg)";
+    
+    document.getElementById("npc").style.left = npc.x + "px"; document.getElementById("npc").style.top = npc.y + "px";
+    document.getElementById("hintNpc").style.left = hintNpc.x + "px"; document.getElementById("hintNpc").style.top = hintNpc.y + "px";
+    
+    document.getElementById("enemy").style.left = enemy.x + "px"; document.getElementById("enemy").style.top = enemy.y + "px";
+}
+
+// CẬP NHẬT UI TIM ❤️🖤
+function updateHealthUI() {
+    let hearts = "❤️".repeat(playerHP) + "🖤".repeat(10 - playerHP);
+    document.getElementById("hpDisplay").innerText = hearts;
+}
+
+// SINH VŨ KHÍ NGẪU NHIÊN TRÊN BẢN ĐỒ
+function spawnWeapon() {
+    wp.icon = Math.random() > 0.5 ? '🔫' : '🗡️';
+    wp.x = Math.floor(Math.random() * (mapWidth - 50));
+    wp.y = Math.floor(Math.random() * (mapHeight - 50));
+    wp.active = true;
+    
+    const wpEl = document.getElementById("weapon");
+    wpEl.innerHTML = wp.icon;
+    wpEl.style.left = wp.x + "px"; wpEl.style.top = wp.y + "px";
+    wpEl.style.display = "flex";
+}
+
+// HỆ THỐNG CHIẾN ĐẤU & NHẶT ĐỒ
+function checkCombat() {
+    // Đo khoảng cách tới Địch
+    if(enemy.alive) {
+        let dxE = (player.x + player.size/2) - (enemy.x + enemy.size/2); let dyE = (player.y + player.size/2) - (enemy.y + enemy.size/2);
+        let distE = Math.sqrt(dxE*dxE + dyE*dyE);
+        
+        if(distE < (player.size/2 + enemy.size/2 - 5)) { // Chạm trúng đích
+            if(currentWeaponIcon !== '') {
+                // Có vũ khí -> Giết địch
+                enemy.alive = false;
+                document.getElementById("enemy").style.display = "none";
+                
+                // Mất vũ khí
+                currentWeaponIcon = ''; 
+                document.getElementById("player").innerHTML = charIcon;
+                
+                // Địch hồi sinh sau 4 giây
+                setTimeout(() => {
+                    enemy.x = 300; enemy.y = 50; // Hồi sinh ở góc khác
+                    enemy.alive = true;
+                    document.getElementById("enemy").style.display = "flex";
+                }, 4000);
+
+            } else if (!isInvulnerable) {
+                // Không có vũ khí -> Bị thương
+                playerHP--;
+                updateHealthUI();
+                isInvulnerable = true;
+                document.getElementById("player").classList.add("hurt");
+                
+                if(playerHP <= 0) {
+                    alert("Đồng chí đã anh dũng hy sinh! Trò chơi kết thúc.");
+                    location.reload();
+                } else {
+                    // Chớp đỏ bất tử trong 1.5 giây
+                    setTimeout(() => {
+                        isInvulnerable = false;
+                        document.getElementById("player").classList.remove("hurt");
+                    }, 1500);
+                }
+            }
+        }
+    }
+
+    // Đo khoảng cách tới Vũ khí
+    if(wp.active) {
+        let dxW = (player.x + player.size/2) - (wp.x + wp.size/2); let dyW = (player.y + player.size/2) - (wp.y + wp.size/2);
+        let distW = Math.sqrt(dxW*dxW + dyW*dyW);
+        if(distW < (player.size/2 + wp.size/2)) {
+            // Nhặt vũ khí
+            wp.active = false;
+            document.getElementById("weapon").style.display = "none";
+            currentWeaponIcon = wp.icon;
+            
+            // Hiện súng/dao bên cạnh người
+            document.getElementById("player").innerHTML = charIcon + `<span style="font-size:16px">${currentWeaponIcon}</span>`;
+            
+            // Vài giây sau tự rớt lại vũ khí mới
+            setTimeout(spawnWeapon, 6000);
+        }
+    }
+}
+
+function checkDistances() {
+    let dxMain = (player.x + player.size/2) - (npc.x + npc.size/2); let dyMain = (player.y + player.size/2) - (npc.y + npc.size/2);
+    let distMain = Math.sqrt(dxMain * dxMain + dyMain * dyMain);
+    let dxHint = (player.x + player.size/2) - (hintNpc.x + hintNpc.size/2); let dyHint = (player.y + player.size/2) - (hintNpc.y + hintNpc.size/2);
+    let distHint = Math.sqrt(dxHint * dxHint + dyHint * dyHint);
+
+    let nearMain = distMain < ((player.size / 2) + (npc.size / 2) + 20);
+    let nearHint = distHint < ((player.size / 2) + (hintNpc.size / 2) + 20);
+
+    if (nearMain !== isNearNpc || nearHint !== isNearHint) {
+        isNearNpc = nearMain; isNearHint = nearHint; renderDialogue();
+    }
+}
+
+function renderDialogue() {
+    const d = document.getElementById("dialogue");
+    if(collected >= totalMissions) return; 
+    
+    if(isNearNpc) {
+        d.innerHTML = `
+            <div style="font-size: 18px; line-height: 1.5;">
+                <b style="color:#ffcc00;">⛺ Trạm Liên Lạc:</b><br>
+                Đồng chí đã đến đúng lúc! Chúng ta có một nhiệm vụ mật số <b>0${collected + 1}</b> cần thực thi ngay lập tức. Địch đang càn quét, phải hành động nhanh!
+            </div>
+            <button class="btn-primary" style="width:auto; padding:12px 35px; margin-top:20px; align-self: center;" onclick="startQuest()">THỰC THI NHIỆM VỤ</button>
+        `;
+    } else if (isNearHint) {
+        let randomHint = hintsList[Math.floor(Math.random() * hintsList.length)];
+        d.innerHTML = `
+            <div style="font-size: 18px; line-height: 1.6; color: #fff;">
+                <b style="color:#3498db; font-size: 22px;">🕵️‍♂️ Chú Giao Liên:</b><br>
+                "<i>${randomHint}</i>"
+            </div>
+        `;
+    } else {
+        d.innerHTML = `<i style="color: #ccc; text-align: center; font-size: 18px;">Hãy lách qua các chướng ngại vật, tìm đường đến sát Trạm Liên Lạc (⛺) để nhận nhiệm vụ...<br><br><span style="font-size: 14px;">(Gặp 🕵️‍♂️ để lấy mẹo nhé)</span></i>`;
+    }
+}
+
+function startQuest() { const q = Math.random(); if(q < 0.33) showNewspaper(); else if(q < 0.66) showQuiz(); else showVideo(); }
+function showNewspaper() { document.getElementById("mission-overlay").style.display = "flex"; document.getElementById("newspaper-mission").style.display = "block"; document.getElementById("video-mission").style.display = "none"; const text = "THƯA ĐỒNG CHÍ,\n\nQuân ta đang mở đợt tổng phản công.\nNhiệm vụ của bạn: Chuyển quân nhu này về căn cứ trong đêm nay.\n\nChúc thắng lợi!"; let i = 0; const content = document.getElementById("newspaper-content"); content.innerText = ""; const timer = setInterval(() => { content.innerText += text[i++]; if(i >= text.length) clearInterval(timer); }, 40); }
+function showQuiz() { const a = prompt("CÂU HỎI: Chiến thắng Điện Biên Phủ diễn ra năm nào?\nA. 1945\nB. 1954"); if(a && a.toUpperCase() === 'B') { alert("Chính xác!"); finishQuest(); } else alert("Chưa chính xác!"); }
+function showVideo() { 
+    document.getElementById("mission-overlay").style.display = "flex"; 
+    document.getElementById("newspaper-mission").style.display = "none"; 
+    document.getElementById("video-mission").style.display = "block";
+    
+    // Thêm tham số origin để tránh bị từ chối kết nối
+    document.getElementById("mission-video").src = "https://www.youtube.com/embed/xRKUB3fUTJM?si=embed&rel=0"; 
+}
+function closeMission() { document.getElementById("mission-video").src = ""; document.getElementById("mission-overlay").style.display = "none"; finishQuest(); }
+
+// HIỆU ỨNG BẮN PHÁO HOA ĂN MỪNG
+function fireConfetti() {
+    const colors = ['#ffcc00', '#d32f2f', '#2ecc71', '#3498db', '#ffffff', '#e74c3c'];
+    for(let i=0; i<120; i++) {
+        let conf = document.createElement('div');
+        conf.className = 'confetti';
+        conf.style.left = Math.random() * 100 + 'vw'; 
+        conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        conf.style.animationDuration = (Math.random() * 2.5 + 2) + 's'; 
+        conf.style.opacity = Math.random() + 0.5;
+        document.body.appendChild(conf);
+        setTimeout(() => conf.remove(), 5000); 
+    }
+}
+
+function finishQuest() {
+    collected++; 
+    document.getElementById("progressText").innerText = `${collected}/${totalMissions}`;
+    
+    if(collected >= totalMissions) {
+        document.getElementById("dialogue").innerHTML = "<h3 style='color:#2ecc71; text-align:center; font-size: 26px; line-height: 1.5; animation: pulse 1s infinite;'>🎉 CHÚC MỪNG ĐỒNG CHÍ ĐÃ HOÀN THÀNH XUẤT SẮC MỌI NHIỆM VỤ!<br>ĐẤT NƯỚC ĐÃ ĐƯỢC GIẢI PHÓNG! 🎉</h3>";
+        // Bắn pháo hoa và xóa kẻ địch luôn cho bình yên
+        fireConfetti(); 
+        enemy.alive = false; 
+        document.getElementById("enemy").style.display = "none";
+        return;
+    }
+
+    let nextPoint = safePoints[collected % safePoints.length];
+    npc.x = nextPoint.x; npc.y = nextPoint.y;
+    
+    updatePositions(); checkDistances();
+    
+    const d = document.getElementById("dialogue");
+    d.innerHTML = `
+        <div style="color:#2ecc71; font-weight:bold; font-size: 18px; margin-bottom: 10px;">Hoàn thành nhiệm vụ xuất sắc!</div>
+        <div style="color: #ccc;">Trạm liên lạc đã rút lui sang cứ điểm phòng thủ mới. Hãy nhanh chóng tìm họ!</div>
+    `;
+}
+</script>
+</body>
+</html>
